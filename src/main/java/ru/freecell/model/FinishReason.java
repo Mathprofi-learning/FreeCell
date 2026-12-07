@@ -1,4 +1,4 @@
 package ru.freecell.model;
 
-public class FinishReason {
-}
+/** Причина завершения. */
+public enum FinishReason { VICTORY, DEADLOCK, MOVE_LIMIT }
