@@ -13,7 +13,7 @@ public final class Main {
 
         view.message("Свободная ячейка | зерно " + seed);
         view.render(game.state());
-        while (!game.state().finished()) {
+        while (!game.state().status().finished()) {
             var turn = game.playBot(bot);
             if (turn.isEmpty()) { view.message("Бот остановился: ходов нет."); break; }
             turn.get().events().forEach(view::narrate);
