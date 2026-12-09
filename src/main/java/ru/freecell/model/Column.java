@@ -10,7 +10,7 @@ public record Column(List<Card> cards, int hidden) {
     public Column {
         cards = List.copyOf(cards);
         if (hidden < 0 || hidden > cards.size())
-            throw new IllegalArgumentException("закрытых " + hidden + " при размере " + cards.size());
+            throw new IllegalArgumentException("некорректное число закрытых карт: " + hidden);
     }
 
     /** @return пустой столбец */
@@ -22,39 +22,34 @@ public record Column(List<Card> cards, int hidden) {
 
     /** @return число карт */
     public int size() { return cards.size(); }
-    /** @return пуст ли */
+    /** @return пуст ли столбец */
     public boolean isEmpty() { return cards.isEmpty(); }
-    /** @return верхняя карта */
+    /** @return верхняя карта, если столбец не пуст */
     public Optional<Card> top() { return isEmpty() ? Optional.empty() : Optional.of(cards.get(size() - 1)); }
     /** @return число открытых карт */
     public int faceUpCount() { return size() - hidden; }
-    /** @return закрыта ли верхняя карта (промежуточное состояние) */
+    /** @return закрыта ли верхняя карта */
     public boolean topHidden() { return !isEmpty() && hidden == size(); }
-    /** @return открытые карты снизу вверх */
-    public List<Card> faceUp() { return cards.subList(hidden, size()); }
 
     /** @param count сколько взять с верха @return последние count карт */
-    public List<Card> tail(int count) {
-        if (count < 0 || count > size()) throw new IllegalArgumentException("count=" + count);
-        return cards.subList(size() - count, size());
-    }
+    public List<Card> tail(int count) { return cards.subList(size() - count, size()); }
     /** @param count сколько снять @return столбец без верхних count карт */
     public Column withoutTop(int count) { return new Column(cards.subList(0, size() - count), hidden); }
     /** @param extra карты сверху @return столбец с добавленными картами */
     public Column withCards(List<Card> extra) {
-        List<Card> merged = new ArrayList<>(cards); merged.addAll(extra);
+        List<Card> merged = new ArrayList<>(cards);
+        merged.addAll(extra);
         return new Column(merged, hidden);
     }
     /** @return столбец со вскрытой верхней картой, если она была закрыта */
     public Column revealTop() { return topHidden() ? new Column(cards, hidden - 1) : this; }
 
-    /** @return длина убывающей разноцветной последовательности с верха */
+    /** @return длина убывающей разноцветной последовательности открытых карт с верха */
     public int runLength() {
-        List<Card> up = faceUp();
-        if (up.isEmpty()) return 0;
+        if (faceUpCount() == 0) return 0;
         int len = 1;
-        for (int i = up.size() - 1; i > 0; i--) {
-            if (!up.get(i).canBePlacedOn(up.get(i - 1))) break;
+        for (int i = size() - 1; i > hidden; i--) {
+            if (!cards.get(i).canBePlacedOn(cards.get(i - 1))) break;
             len++;
         }
         return len;

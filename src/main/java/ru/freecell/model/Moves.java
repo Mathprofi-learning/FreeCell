@@ -31,6 +31,7 @@ public final class Moves {
 
     /**
      * Применяет ход.
+     * @param state снимок @param move ход @return новое состояние и события
      * @throws IllegalMoveException если ход нарушает правила (исходный снимок не меняется)
      */
     public static Outcome perform(GameState state, Move move) {
@@ -55,9 +56,9 @@ public final class Moves {
             int collected = 0;
             while (true) {
                 GameState cur = new GameState(state.moveNumber(), state.status(), state.rules(), columns, cells, homes);
-                Optional<Move.Home> next = MoveGenerator.safeHomeMoves(cur).stream().findFirst();
-                if (next.isEmpty()) break;
-                sendHome(columns, cells, homes, next.get().from(), events);
+                List<Move.Home> safe = MoveGenerator.safeHomeMoves(cur);
+                if (safe.isEmpty()) break;
+                sendHome(columns, cells, homes, safe.get(0).from(), events);
                 collected++;
             }
             events.add(new GameEvent.AutoCollected(collected));
@@ -87,7 +88,7 @@ public final class Moves {
             return List.of(card);
         }
         Column column = columns.get(from.index());
-        List<Card> group = List.copyOf(column.tail(count));
+        List<Card> group = column.tail(count);
         Column rest = column.withoutTop(count);
         if (rest.topHidden()) {
             rest = rest.revealTop();
@@ -100,7 +101,7 @@ public final class Moves {
     private static void sendHome(List<Column> columns, List<Card> cells, Map<Suit, Integer> homes, Slot from, List<GameEvent> events) {
         List<GameEvent> reveals = new ArrayList<>();
         Card card = take(columns, cells, from, 1, reveals).get(0);
-        int rank = homes.getOrDefault(card.suit(), 0) + 1;
+        int rank = homes.get(card.suit()) + 1;
         homes.put(card.suit(), rank);
         events.add(new GameEvent.CardHome(card, from, rank));
         events.addAll(reveals);
@@ -112,16 +113,17 @@ public final class Moves {
     }
 
     private static Optional<String> validateTransfer(GameState state, Move.Transfer t) {
-        Optional<String> bad = checkSlot(state, t.from()); if (bad.isPresent()) return bad;
-        bad = checkSlot(state, t.to()); if (bad.isPresent()) return bad;
+        Optional<String> bad = checkSlot(state, t.from());
+        if (bad.isPresent()) return bad;
+        bad = checkSlot(state, t.to());
+        if (bad.isPresent()) return bad;
         if (t.count() < 1) return Optional.of("число карт должно быть ≥ 1");
         if (t.from().equals(t.to())) return Optional.of("источник и приёмник совпадают");
 
         List<Card> group;
         if (t.from().kind() == Slot.Kind.COLUMN) {
             Column source = state.column(t.from().index());
-            if (source.isEmpty()) return Optional.of("столбец " + t.from() + " пуст");
-            if (t.count() > source.faceUpCount()) return Optional.of("нельзя двигать закрытые карты");
+            if (t.count() > source.faceUpCount()) return Optional.of("нельзя двигать закрытые или отсутствующие карты");
             if (t.count() > source.runLength()) return Optional.of("стопка не убывающая разноцветная");
             group = source.tail(t.count());
         } else {
@@ -140,19 +142,19 @@ public final class Moves {
 
         int capacity = state.maxMovableTo(t.to().index());
         if (t.count() > capacity) return Optional.of("можно перенести не больше " + capacity + " карт");
-        Column target = state.column(t.to().index());
-        if (!target.isEmpty() && !group.get(0).canBePlacedOn(target.top().orElseThrow()))
-            return Optional.of(group.get(0).id() + " нельзя положить на " + target.top().orElseThrow().id());
+        Optional<Card> top = state.column(t.to().index()).top();
+        if (top.isPresent() && !group.get(0).canBePlacedOn(top.get()))
+            return Optional.of(group.get(0).id() + " нельзя положить на " + top.get().id());
         return Optional.empty();
     }
 
     private static Optional<String> validateHome(GameState state, Slot from) {
-        Optional<String> bad = checkSlot(state, from); if (bad.isPresent()) return bad;
+        Optional<String> bad = checkSlot(state, from);
+        if (bad.isPresent()) return bad;
         Optional<Card> found = state.cardAt(from);
         if (found.isEmpty()) return Optional.of("в " + from + " нет карты");
         Card card = found.get();
         int expected = state.foundationRank(card.suit()) + 1;
-        if (expected > 13) return Optional.of("дом " + card.suit().symbol() + " заполнен");
         if (card.value() != expected) return Optional.of("в дом " + card.suit().symbol() + " нужна карта " + expected);
         return Optional.empty();
     }

@@ -2,7 +2,6 @@ package ru.freecell.model;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Random;
 
@@ -10,7 +9,6 @@ import java.util.Random;
 public final class FreeCellGame {
 
     private final Random random;
-    private final Rules rules;
     private final List<GameEvent> log = new ArrayList<>();
     private final List<TurnResult> history = new ArrayList<>();
     private final UndoStack<HistoryEntry> undoStack = new UndoStack<>();
@@ -20,14 +18,11 @@ public final class FreeCellGame {
     private record HistoryEntry(Move move, GameState before, GameState after) { }
 
     private FreeCellGame(Builder b) {
-        this.random = b.random;
-        this.rules = b.rules;
-        Layout layout = b.layout != null ? b.layout : Layout.deal(random, rules);
-        if (layout.cells().size() != rules.cellCount())
-            throw new IllegalArgumentException("ячеек в раскладке " + layout.cells().size());
-        this.state = new GameState(0, GameStatus.RUNNING, rules, layout.columns(), layout.cells(), layout.foundations());
-        log.add(new GameEvent.Dealt(state.columnCount(), rules.cellCount(),
-                layout.columns().stream().mapToInt(Column::size).sum(), rules.closedCards()));
+        random = b.random;
+        Layout layout = b.layout != null ? b.layout : Layout.deal(random, b.rules);
+        state = new GameState(0, GameStatus.RUNNING, b.rules, layout.columns(), layout.cells(), layout.foundations());
+        log.add(new GameEvent.Dealt(state.columnCount(), b.rules.cellCount(),
+                state.allCards().size(), b.rules.closedCards()));
         List<GameEvent> ev = new ArrayList<>();
         GameState checked = checkTerminal(state, ev);
         if (checked != state) { state = checked; log.addAll(ev); }
@@ -38,21 +33,18 @@ public final class FreeCellGame {
 
     /** @return текущий снимок */
     public GameState state() { return state; }
-    /** @return правила */
-    public Rules rules() { return rules; }
 
     /**
      * Выполняет ход.
+     * @param move команда игрока @return результат хода
      * @throws IllegalMoveException если ход недопустим или партия завершена
      */
     public TurnResult apply(Move move) {
-        Objects.requireNonNull(move);
         state.status().ensurePlayable();
         Moves.Outcome outcome = Moves.perform(state, move);
         GameState before = state;
-        GameState next = outcome.state();
         List<GameEvent> events = new ArrayList<>(outcome.events());
-        next = checkTerminal(next, events);
+        GameState next = checkTerminal(outcome.state(), events);
         undoStack.push(new HistoryEntry(move, before, next));
         redoStack.clear();
         return publishTurn(next, events);
@@ -85,9 +77,7 @@ public final class FreeCellGame {
 
     /** @return журнал ходов */
     public List<TurnResult> history() { return List.copyOf(history); }
-    /** @return полный журнал событий */
-    public List<GameEvent> journal() { return List.copyOf(log); }
-    /** @param type тип @param <T> подтип @return события типа (обобщённый метод) */
+    /** @param type тип события @param <T> подтип @return события типа (обобщённый метод) */
     public <T extends GameEvent> List<T> journal(Class<T> type) {
         return log.stream().filter(type::isInstance).map(type::cast).toList();
     }
@@ -96,7 +86,7 @@ public final class FreeCellGame {
 
     private GameState checkTerminal(GameState s, List<GameEvent> events) {
         if (s.won()) return finish(s, GameStatus.WON, FinishReason.VICTORY, events);
-        if (s.moveNumber() >= rules.moveLimit()) return finish(s, GameStatus.LOST, FinishReason.MOVE_LIMIT, events);
+        if (s.moveNumber() >= s.rules().moveLimit()) return finish(s, GameStatus.LOST, FinishReason.MOVE_LIMIT, events);
         if (MoveGenerator.legalMoves(s).isEmpty()) return finish(s, GameStatus.LOST, FinishReason.DEADLOCK, events);
         return s;
     }
@@ -108,7 +98,7 @@ public final class FreeCellGame {
 
     private TurnResult publishTurn(GameState newState, List<GameEvent> events) {
         state = newState;
-        TurnResult r = new TurnResult(newState.moveNumber(), newState.status(), events, newState);
+        TurnResult r = new TurnResult(events, newState);
         history.add(r);
         log.addAll(events);
         return r;
@@ -123,9 +113,9 @@ public final class FreeCellGame {
         /** @param seed зерно генератора @return this */
         public Builder seed(long seed) { this.random = new Random(seed); return this; }
         /** @param rules правила @return this */
-        public Builder rules(Rules rules) { this.rules = Objects.requireNonNull(rules); return this; }
+        public Builder rules(Rules rules) { this.rules = rules; return this; }
         /** @param layout готовая раскладка @return this */
-        public Builder layout(Layout layout) { this.layout = Objects.requireNonNull(layout); return this; }
+        public Builder layout(Layout layout) { this.layout = layout; return this; }
         /** @return партия */
         public FreeCellGame build() { return new FreeCellGame(this); }
     }

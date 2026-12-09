@@ -15,15 +15,17 @@ class UndoRedoTest {
         FreeCellGame g = game(Column.closed(List.of(c("KD"), c("4C"))), Column.of(c("5D")));
         GameState before = g.state();
         g.apply(new Move.Transfer(col(0), 1, col(1)));
-        assertEquals(before, g.undo().state());
+        g.undo();
+        assertEquals(before, g.state());
     }
 
     @Test @DisplayName("14. Повтор восстанавливает состояние после хода")
     void redoReapplies() {
         FreeCellGame g = game(Column.closed(List.of(c("KD"), c("4C"))), Column.of(c("5D")));
-        TurnResult after = g.apply(new Move.Transfer(col(0), 1, col(1)));
+        GameState after = g.apply(new Move.Transfer(col(0), 1, col(1))).state();
         g.undo();
-        assertEquals(after.state(), g.redo().state());
+        g.redo();
+        assertEquals(after, g.state());
     }
 
     @Test @DisplayName("15. Новый ход очищает стек повтора; отмена без истории — исключение")

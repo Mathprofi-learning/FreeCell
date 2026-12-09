@@ -2,19 +2,16 @@ package ru.freecell.model;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 
-/** Немутабельная карта. */
+/** Немутабельная карта: масть + достоинство. */
 public record Card(Suit suit, Rank rank) {
 
-    /** Полная колода из 52 карт. */
+    /** Полная колода из 52 карт (тема: Stream API, flatMap). */
     public static final List<Card> DECK = Arrays.stream(Suit.values())
             .flatMap(s -> Arrays.stream(Rank.values()).map(r -> new Card(s, r)))
             .toList();
 
-    public Card { Objects.requireNonNull(suit); Objects.requireNonNull(rank); }
-
-    /** @return числовое достоинство */
+    /** @return числовое достоинство 1..13 */
     public int value() { return rank.value(); }
 
     /**
@@ -28,14 +25,11 @@ public record Card(Suit suit, Rank rank) {
     /** @return короткий идентификатор: AS, 10H, KD */
     public String id() { return rank.label() + suit.symbol(); }
 
-    /** @param text идентификатор (AS, 10h, kd) @return карта */
+    /** @param text идентификатор (AS, 10h, kd) @return разобранная карта */
     public static Card parse(String text) {
-        String t = Objects.requireNonNull(text).trim().toUpperCase();
-        if (t.length() < 2) throw new IllegalArgumentException("не понял карту: " + text);
-        Suit suit = Suit.bySymbol(t.charAt(t.length() - 1))
-                .orElseThrow(() -> new IllegalArgumentException("масть в «" + text + "»"));
-        Rank rank = Rank.byLabel(t.substring(0, t.length() - 1))
-                .orElseThrow(() -> new IllegalArgumentException("достоинство в «" + text + "»"));
+        String t = text.trim().toUpperCase();
+        Suit suit = Suit.bySymbol(t.charAt(t.length() - 1)).orElseThrow();
+        Rank rank = Rank.byLabel(t.substring(0, t.length() - 1)).orElseThrow();
         return new Card(suit, rank);
     }
 

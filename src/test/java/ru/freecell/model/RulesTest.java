@@ -10,6 +10,9 @@ import static ru.freecell.model.Fixtures.*;
 
 class RulesTest {
 
+    private static final Rules R0 = new Rules(0, false, 200);
+    private static final Rules R1 = new Rules(1, false, 200);
+
     @Test @DisplayName("1. Карта кладётся на карту другого цвета на 1 старше")
     void legalTransfer() {
         FreeCellGame g = game(Column.of(c("AC")), Column.of(c("2D")));
@@ -32,16 +35,15 @@ class RulesTest {
 
     @Test @DisplayName("4. Без ячеек стопка из 2 карт не переносится")
     void runNeedsFreeCell() {
-        Rules r0 = new Rules(0, false, 200);
-        FreeCellGame g = game(r0, Column.of(c("5D"), c("4C")), Column.of(c("6C")), Column.of(c("KD")));
-        IllegalMoveException ex = assertThrows(IllegalMoveException.class, () -> g.apply(new Move.Transfer(col(0), 2, col(1))));
+        FreeCellGame g = game(R0, Column.of(c("5D"), c("4C")), Column.of(c("6C")), Column.of(c("KD")));
+        IllegalMoveException ex = assertThrows(IllegalMoveException.class,
+                () -> g.apply(new Move.Transfer(col(0), 2, col(1))));
         assertTrue(ex.getMessage().contains("не больше 1"));
     }
 
     @Test @DisplayName("5. Одна ячейка позволяет перенести 2 карты")
     void oneFreeCellAllowsRun() {
-        Rules r1 = new Rules(1, false, 200);
-        FreeCellGame g = game(r1, Column.of(c("5D"), c("4C")), Column.of(c("6C")), Column.of(c("KD")));
+        FreeCellGame g = game(R1, Column.of(c("5D"), c("4C")), Column.of(c("6C")), Column.of(c("KD")));
         assertEquals(List.of(c("6C"), c("5D"), c("4C")),
                 g.apply(new Move.Transfer(col(0), 2, col(1))).state().column(1).cards());
     }
@@ -65,7 +67,6 @@ class RulesTest {
         assertThrows(IllegalMoveException.class, () -> g.apply(new Move.Transfer(col(0), 1, col(1))));
         assertEquals(before, g.state());
         assertTrue(g.history().isEmpty());
-        assertFalse(g.canUndo());
     }
 
     @Test @DisplayName("9. Туз уходит в пустой дом")

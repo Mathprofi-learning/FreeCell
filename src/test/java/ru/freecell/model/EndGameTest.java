@@ -15,7 +15,7 @@ class EndGameTest {
     void victory() {
         FreeCellGame g = game(new Rules(0, false, 200),
                 Column.of(c("AC")), Column.of(c("AD")), Column.of(c("AH")), Column.of(c("AS")));
-        g.apply(new Move.Home(col(0))); g.apply(new Move.Home(col(1))); g.apply(new Move.Home(col(2)));
+        for (int i = 0; i < 3; i++) g.apply(new Move.Home(col(i)));
         TurnResult last = g.apply(new Move.Home(col(3)));
         assertEquals(GameStatus.WON, last.status());
         assertEquals(FinishReason.VICTORY, last.events(GameEvent.Finished.class).get(0).reason());
@@ -23,8 +23,8 @@ class EndGameTest {
 
     @Test @DisplayName("17. Тупик: нет допустимых ходов")
     void deadlock() {
-        Map<Suit, Integer> homes = Map.of(Suit.CLUBS, 10, Suit.DIAMONDS, 10, Suit.HEARTS, 10, Suit.SPADES, 10);
-        List<Card> cells = List.of(c("KC"), c("KD"), c("KH"), c("KS"));
+        var homes = Map.of(Suit.CLUBS, 10, Suit.DIAMONDS, 10, Suit.HEARTS, 10, Suit.SPADES, 10);
+        var cells = List.of(c("KC"), c("KD"), c("KH"), c("KS"));
         FreeCellGame g = game(TEST, homes, cells,
                 Column.of(c("QC")), Column.of(c("QD")), Column.of(c("QH")), Column.of(c("QS")));
         assertEquals(GameStatus.LOST, g.state().status());

@@ -14,34 +14,31 @@ public final class ConsoleView {
                 state.moveNumber(), state.rules().moveLimit(), state.cardsAtHome(), state.status()));
     }
 
-    /** @param s снимок @return текстовый стол */
-    public String board(GameState s) {
+    /** @param event событие — печатает строку журнала */
+    public void narrate(GameEvent event) { System.out.println("  · " + text(event)); }
+
+    /** @param message произвольное сообщение */
+    public void message(String message) { System.out.println(message); }
+
+    private String board(GameState s) {
         StringBuilder sb = new StringBuilder();
-        sb.append("Дома:   ");
+        sb.append("Дома: ");
         for (Suit suit : Suit.values())
-            sb.append(suit.symbol()).append("=")
-                    .append(Rank.byValue(s.foundationRank(suit)).map(Rank::label).orElse("-")).append("   ");
-        sb.append('\n').append("Ячейки: ");
+            sb.append(suit.symbol()).append('=')
+                    .append(Rank.byValue(s.foundationRank(suit)).map(Rank::label).orElse("-")).append(' ');
+        sb.append("| Ячейки: ");
         for (int i = 0; i < s.rules().cellCount(); i++)
-            sb.append('[').append(i + 1).append(']').append(s.cell(i).map(Card::id).orElse("--")).append("  ");
-        sb.append('\n').append("        ");
-        for (int c = 0; c < s.columnCount(); c++) sb.append(String.format("%-4d", c + 1));
+            sb.append(s.cell(i).map(Card::id).orElse("--")).append(' ');
         sb.append('\n');
-        int height = s.columns().stream().mapToInt(Column::size).max().orElse(0);
-        for (int row = 0; row < height; row++) {
-            sb.append("        ");
-            for (Column c : s.columns())
-                sb.append(String.format("%-4s", row >= c.size() ? "" : c.cards().get(row).id()));
+        for (int c = 0; c < s.columnCount(); c++) {
+            sb.append(c + 1).append(": ");
+            for (Card card : s.column(c).cards()) sb.append(card.id()).append(' ');
             sb.append('\n');
         }
         return sb.toString();
     }
 
-    /** @param event событие — печатает строку журнала */
-    public void narrate(GameEvent event) { System.out.println("  · " + text(event)); }
-
-    /** @param e событие @return описание */
-    public String text(GameEvent e) {
+    private String text(GameEvent e) {
         if (e instanceof GameEvent.Dealt d) return "Раскладка: столбцов %d, ячеек %d, карт %d".formatted(d.columns(), d.cells(), d.cards());
         if (e instanceof GameEvent.CardsMoved m) return "%s → %s: %s".formatted(m.from(), m.to(), m.cards().stream().map(Card::id).collect(Collectors.joining(" ")));
         if (e instanceof GameEvent.CardHome h) return "%s из %s в дом".formatted(h.card().id(), h.from());
@@ -52,7 +49,4 @@ public final class ConsoleView {
         if (e instanceof GameEvent.Finished f) return "Партия окончена: %s (%s)".formatted(f.status(), f.reason());
         return e.toString();
     }
-
-    /** @param message произвольное сообщение */
-    public void message(String message) { System.out.println(message); }
 }

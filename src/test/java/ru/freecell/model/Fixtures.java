@@ -14,13 +14,12 @@ final class Fixtures {
     static FreeCellGame game(Rules rules, List<Card> cells, Column... cols) { return game(rules, Map.of(), cells, cols); }
 
     static FreeCellGame game(Rules rules, Map<Suit, Integer> homes, List<Card> cells, Column... cols) {
-        List<Card> padded = new ArrayList<>();
-        for (int i = 0; i < rules.cellCount(); i++) padded.add(i < cells.size() ? cells.get(i) : null);
-        Layout layout = new Layout(List.of(cols), padded, homes);
-        return FreeCellGame.builder().seed(1L).rules(rules).layout(layout).build();
+        List<Card> padded = new ArrayList<>(cells);
+        while (padded.size() < rules.cellCount()) padded.add(null);
+        return FreeCellGame.builder().seed(1L).rules(rules)
+                .layout(new Layout(List.of(cols), padded, homes)).build();
     }
 
-    static FreeCellGame dealt(long seed, Rules rules) { return FreeCellGame.builder().seed(seed).rules(rules).build(); }
     static Card c(String id) { return Card.parse(id); }
     static Slot col(int i) { return Slot.column(i); }
     static Slot cell(int i) { return Slot.cell(i); }

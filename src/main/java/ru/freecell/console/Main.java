@@ -13,11 +13,10 @@ public final class Main {
 
         view.message("Свободная ячейка | зерно " + seed);
         view.render(game.state());
-        while (!game.state().status().finished()) {
+        while (!game.state().finished()) {
             var turn = game.playBot(bot);
             if (turn.isEmpty()) { view.message("Бот остановился: ходов нет."); break; }
             turn.get().events().forEach(view::narrate);
-            view.render(game.state());
         }
         view.message("Итог: " + game.state().status() + ", в домах " + game.state().cardsAtHome());
     }

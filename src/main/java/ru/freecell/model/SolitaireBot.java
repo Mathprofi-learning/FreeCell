@@ -18,27 +18,25 @@ public interface SolitaireBot {
     static SolitaireBot greedy() {
         return new SolitaireBot() {
             private final Set<String> seen = new HashSet<>();
+
             @Override public Optional<Move> choose(GameState state, Random random) {
+                seen.add(state.signature());
                 List<Move> candidates = new ArrayList<>();
                 if (!MoveGenerator.safeHomeMoves(state).isEmpty()) candidates.add(new Move.AutoCollect());
                 // лямбда + компаратор: сначала вскрытие, потом освобождение столбца
                 candidates.addAll(MoveGenerator.transfers(state).stream()
-                        .filter(t -> !pointless(state, t))
                         .sorted(Comparator.comparingInt(t -> priority(state, t)))
                         .toList());
                 for (Move move : candidates)
                     if (seen.add(Moves.preview(state, move).signature())) return Optional.of(move);
                 return Optional.empty();
             }
-            private boolean pointless(GameState s, Move.Transfer t) {
-                return t.from().kind() == Slot.Kind.COLUMN && t.to().kind() == Slot.Kind.COLUMN
-                        && s.column(t.to().index()).isEmpty() && t.count() == s.column(t.from().index()).size();
-            }
+
             private int priority(GameState s, Move.Transfer t) {
+                if (t.from().kind() == Slot.Kind.CELL) return 2;
                 Column c = s.column(t.from().index());
                 if (t.count() == c.faceUpCount() && c.hidden() > 0) return 0;
-                if (t.count() == c.size()) return 1;
-                return 2;
+                return t.count() == c.size() ? 1 : 2;
             }
         };
     }
