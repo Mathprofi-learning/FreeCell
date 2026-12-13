@@ -2,6 +2,7 @@ package ru.freecell.console;
 
 import ru.freecell.model.*;
 
+import java.util.List;
 import java.util.stream.Collectors;
 
 /** Вывод: состояние и события. Печатает только этот слой, не механика. */
@@ -10,15 +11,17 @@ public final class ConsoleView {
     /** @param state снимок — печатает стол и строку состояния */
     public void render(GameState state) {
         System.out.print(board(state));
-        System.out.println("Ход %d/%d | в домах %d | %s".formatted(
-                state.moveNumber(), state.rules().moveLimit(), state.cardsAtHome(), state.status()));
+        System.out.printf("Ход %d/%d | в домах %d | %s%n",
+                state.moveNumber(), state.rules().moveLimit(), state.cardsAtHome(), state.status());
     }
-
     /** @param event событие — печатает строку журнала */
     public void narrate(GameEvent event) { System.out.println("  · " + text(event)); }
 
-    /** @param message произвольное сообщение */
-    public void message(String message) { System.out.println(message); }
+    /** @param events события хода — печатает каждое строкой журнала */
+    public void printEvents(List<GameEvent> events) {
+        events.forEach(this::narrate);
+    }
+
 
     private String board(GameState s) {
         StringBuilder sb = new StringBuilder();
