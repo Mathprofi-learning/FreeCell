@@ -19,10 +19,11 @@ public record GameState(int moveNumber, GameStatus status, Rules rules,
         cells = Collections.unmodifiableList(new ArrayList<>(cells));
         if (cells.size() != rules.cellCount())
             throw new IllegalArgumentException("ячеек " + cells.size() + ", нужно " + rules.cellCount());
-        if (columns.stream().anyMatch(Column::topHidden))
+        if (columns.stream().anyMatch(c -> c.topHidden()))
             throw new IllegalArgumentException("верхняя карта столбца должна быть открыта");
         EnumMap<Suit, Integer> homes = new EnumMap<>(Suit.class);
-        for (Suit s : Suit.values()) homes.put(s, foundations.getOrDefault(s, 0));
+        for (Suit s : Suit.values())
+            homes.put(s, foundations.getOrDefault(s, 0));
         foundations = Collections.unmodifiableMap(homes);
     }
 
@@ -39,11 +40,11 @@ public record GameState(int moveNumber, GameStatus status, Rules rules,
     /** @param suit масть @return достоинство вершины дома (0 — дом пуст) */
     public int foundationRank(Suit suit) { return foundations.get(suit); }
     /** @return сколько карт уже в домах */
-    public int cardsAtHome() { return foundations.values().stream().mapToInt(Integer::intValue).sum(); }
+    public int cardsAtHome() { return foundations.values().stream().mapToInt(n -> n.intValue()).sum(); }
 
     /** @return сошёлся ли пасьянс: в столбцах и ячейках не осталось карт */
     public boolean won() {
-        return columns.stream().allMatch(Column::isEmpty) && cells.stream().allMatch(Objects::isNull);
+        return columns.stream().allMatch(c -> c.isEmpty()) && cells.stream().allMatch(c -> c == null);
     }
     /** @return завершена ли партия (победа или поражение) */
     public boolean finished() { return status.finished(); }
